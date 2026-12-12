@@ -1,0 +1,47 @@
+name: SIMS .NET Test & Coverage
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  test:
+    name: Build & Run Tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore Project_SIMS/SIMS.sln
+
+    - name: Build solution
+      run: dotnet build Project_SIMS/SIMS.sln --no-restore --configuration Release
+
+    - name: Run Tests with Code Coverage
+      run: >
+        dotnet test Project_SIMS/SIMS.sln --no-build --configuration Release --verbosity normal
+        --settings Project_SIMS/coverlet.runsettings --collect:"XPlat Code Coverage"
+        --results-directory ./TestResults --logger "trx;LogFileName=test-results.trx"
+
+    - name: Generate coverage report
+      if: always()
+      run: |
+        dotnet tool install --global dotnet-reportgenerator-globaltool
+        reportgenerator "-reports:TestResults/**/coverage.cobertura.xml" "-targetdir:TestResults/coverage-report" "-reporttypes:Html;MarkdownSummaryGithub"
+        cat TestResults/coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload Test Results Artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results
+        path: TestResults/
