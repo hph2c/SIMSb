@@ -1,0 +1,129 @@
+@model IEnumerable<SIMS.Application.DTOs.MyGradeDto>
+
+@{
+    ViewData["Title"] = "Academic Results";
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">View Grades</li>
+            </ol>
+        </nav>
+        <h1 class="page-title"><i class="bi bi-award" aria-hidden="true"></i> @ViewData["Title"]</h1>
+    </div>
+    <div class="page-actions">
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download" aria-hidden="true"></i> Export grades
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" asp-action="ExportMyGrades" asp-route-format="csv"><i class="bi bi-filetype-csv text-primary" aria-hidden="true"></i> Export CSV file</a></li>
+                <li><a class="dropdown-item" asp-action="ExportMyGrades" asp-route-format="excel"><i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i> Export Excel file (.xlsx)</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" asp-action="ExportMyGrades" asp-route-format="pdf"><i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i> Export PDF transcript (official)</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card">
+            <span class="stat-icon" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+            <div>
+                <p class="stat-label">Total credits earned</p>
+                <p class="stat-value">@Model.Where(g => g.Grade >= 5.0).Sum(g => g.Credits)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card is-success">
+            <span class="stat-icon" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+            <div>
+                <p class="stat-label">Cumulative GPA (CPA)</p>
+                <p class="stat-value">
+                    @if (Model.Any(g => g.Grade.HasValue))
+                    {
+                        @Math.Round(Model.Where(g => g.Grade.HasValue).Average(g => g.Grade!.Value), 2)
+                    }
+                    else
+                    {
+                        <span>N/A</span>
+                    }
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title"><i class="bi bi-list-columns-reverse text-primary" aria-hidden="true"></i> Detailed transcript</h2>
+        <span class="text-muted small">Passing grade: 5.0 or higher (10-point scale)</span>
+    </div>
+    @if(!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-journal-x" aria-hidden="true"></i>
+            <h3>No academic records yet</h3>
+            <p>You do not have any academic records in the system yet.</p>
+            <a asp-action="Registration" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle" aria-hidden="true"></i> Register for courses</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover table-stack">
+                <caption class="visually-hidden">Detailed transcript by semester</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Course Code</th>
+                        <th scope="col">Course Title</th>
+                        <th scope="col" class="text-center">Credits</th>
+                        <th scope="col" class="text-center">Final Grade</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td data-label="Semester">@item.SemesterName</td>
+                            <td data-label="Course Code"><span class="code-badge">@item.CourseCode</span></td>
+                            <td data-label="Course Title" class="fw-semibold">@item.CourseTitle</td>
+                            <td data-label="Credits" class="text-center">@item.Credits</td>
+                            <td data-label="Final Grade" class="text-center">
+                                @if(item.Grade.HasValue)
+                                {
+                                    <span class="fw-bold @(item.Grade >= 5.0 ? "text-success" : "text-danger")">@item.Grade.Value</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic">Not graded</span>
+                                }
+                            </td>
+                            <td data-label="Status">
+                                @if(!item.Grade.HasValue)
+                                {
+                                    <span class="status-badge is-warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i> In Progress</span>
+                                }
+                                else if(item.Grade >= 5.0)
+                                {
+                                    <span class="status-badge is-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Pass</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge is-danger"><i class="bi bi-x-circle" aria-hidden="true"></i> Fail</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

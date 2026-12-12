@@ -1,0 +1,33 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "An error occurred";
+}
+
+<div class="card error-page">
+    <div class="card-body">
+        <i class="bi bi-exclamation-octagon error-icon" aria-hidden="true"></i>
+        <h1 class="h3 mt-2">An error occurred</h1>
+        <p class="text-muted">Something went wrong while processing your request. Please try again later, or contact an administrator if the problem continues.</p>
+
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="small">
+                <strong>Request ID:</strong> <code>@Model.RequestId</code>
+            </p>
+        }
+
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house" aria-hidden="true"></i> Go to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<details class="text-muted small mx-auto mt-3" style="max-width: 36rem;">
+    <summary>Information for developers</summary>
+    <p class="mt-2">
+        Switching to the <strong>Development</strong> environment shows detailed error information. Do not enable the Development environment for a
+        deployed application, as it can expose sensitive information. For local debugging, set the environment variable
+        <strong>ASPNETCORE_ENVIRONMENT</strong> to <strong>Development</strong> and restart the application.
+    </p>
+</details>

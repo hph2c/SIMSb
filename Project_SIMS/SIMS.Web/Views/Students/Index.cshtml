@@ -1,0 +1,136 @@
+@model SIMS.Web.Models.StudentListViewModel
+
+@{
+    ViewData["Title"] = "Student Management";
+    var result = Model.Result;
+    var query = Model.Query;
+    var route = new Dictionary<string, string?>
+    {
+        ["q"] = query.Search,
+        ["departmentId"] = query.DepartmentId?.ToString(),
+        ["sort"] = query.Sort,
+        ["pageSize"] = result.PageSize.ToString()
+    };
+    var sortOptions = new (string Value, string Label)[]
+    {
+        ("id", "Student ID (A→Z)"), ("id_desc", "Student ID (Z→A)"), ("name", "Name (A→Z)"), ("name_desc", "Name (Z→A)"),
+        ("dob", "Date of birth (oldest first)"), ("dob_desc", "Date of birth (newest first)")
+    };
+}
+
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Students</li>
+            </ol>
+        </nav>
+        <h1 class="page-title"><i class="bi bi-people-fill" aria-hidden="true"></i> @ViewData["Title"]</h1>
+        <p class="page-subtitle">All students and their sign-in accounts.</p>
+    </div>
+    <div class="page-actions">
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download" aria-hidden="true"></i> Export data
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" asp-action="Export" asp-route-format="csv"><i class="bi bi-filetype-csv text-primary" aria-hidden="true"></i> Export CSV file</a></li>
+                <li><a class="dropdown-item" asp-action="Export" asp-route-format="excel"><i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i> Export Excel file (.xlsx)</a></li>
+            </ul>
+        </div>
+        <a asp-action="Import" class="btn btn-outline-primary">
+            <i class="bi bi-upload" aria-hidden="true"></i> Import from CSV
+        </a>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add New Student
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" asp-action="Index" class="toolbar" role="search">
+        <div class="search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="studentSearch" class="visually-hidden">Search students</label>
+            <input id="studentSearch" name="q" value="@query.Search" type="search" class="form-control" placeholder="Search by student ID, name or email…" autocomplete="off" />
+        </div>
+        <div>
+            <label for="departmentId" class="visually-hidden">Department</label>
+            <select id="departmentId" name="departmentId" class="form-select">
+                <option value="">All departments</option>
+                @foreach (var department in Model.Departments)
+                {
+                    <option value="@department.Id" selected="@(query.DepartmentId == department.Id)">@department.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="sort" class="visually-hidden">Sort by</label>
+            <select id="sort" name="sort" class="form-select">
+                @foreach (var option in sortOptions)
+                {
+                    <option value="@option.Value" selected="@((query.Sort ?? "id") == option.Value)">@option.Label</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Filter</button>
+        @if (!string.IsNullOrEmpty(query.Search) || query.DepartmentId.HasValue || !string.IsNullOrEmpty(query.Sort))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear filters</a>
+        }
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover table-stack" id="studentTable">
+            <caption class="visually-hidden">All students</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Student ID</th>
+                    <th scope="col">Full Name</th>
+                    <th scope="col">Email (account)</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Date of Birth</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!result.Items.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="empty-state-cell">
+                            <div class="empty-state">
+                                <i class="bi bi-people" aria-hidden="true"></i>
+                                <h3>No matching students</h3>
+                                <p>Try changing the filters or add a new student.</p>
+                                <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add New Student</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var item in result.Items)
+                {
+                    <tr>
+                        <td data-label="Student ID"><span class="code-badge">@item.StudentId</span></td>
+                        <td data-label="Full Name" class="fw-semibold">@item.FirstName @item.LastName</td>
+                        <td data-label="Email"><a href="mailto:@item.Email" class="text-break">@item.Email</a></td>
+                        <td data-label="Department">@item.DepartmentName</td>
+                        <td data-label="Date of Birth">@item.DateOfBirth.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end cell-actions">
+                            <div class="row-actions">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" aria-label="Edit student @item.StudentId">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                                </a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this student and their sign-in account?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete student @item.StudentId">
+                                        <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pager" model="(result.Page, result.TotalPages, result.PageSize, result.TotalCount, result.FirstItemNumber, result.LastItemNumber, (IDictionary<string, string?>)route)" />
+</div>
